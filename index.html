@@ -40,7 +40,11 @@ const forMonth=kind=>Object.entries(events).filter(([k,v])=>k.startsWith(`${year
 const format=k=>{const d=Number(k.slice(8,10));return `${d}日（${weekdays[new Date(year,month,d).getDay()]}）`;};
 const timeLabel=k=>{const t=careTimes[k];if(!t||(!t.start&&!t.end))return '';if(t.start&&t.end)return ` ${t.start}〜${t.end}`;if(t.start)return ` ${t.start}から`;return ` ${t.end}まで`;};
 const dateLine=kind=>{const entries=forMonth(kind);return entries.length?entries.map(([k])=>format(k)+(kind==='care'?timeLabel(k):'')).join('、'):'なし';};
-const message=()=>`👸 お姫さま ${year}年${month+1}月の予定\n\n🚗 保育園お迎え\n${dateLine('pickup')}\n\n🏠 1日預かり\n${dateLine('care')}\n\nよろしくお願いします😄`;
+// LINE用は短い日付形式。お迎えは4日ずつ改行し、預かりは時間が読めるよう1日1行。
+const compactDate=k=>`${Number(k.slice(8,10))}(${weekdays[new Date(Number(k.slice(0,4)),Number(k.slice(5,7))-1,Number(k.slice(8,10))).getDay()]})`;
+const pickupMessage=()=>{const dates=forMonth('pickup').map(([k])=>compactDate(k));if(!dates.length)return 'なし';const lines=[];for(let i=0;i<dates.length;i+=4)lines.push(dates.slice(i,i+4).join('・'));return lines.join('\n');};
+const careMessage=()=>{const dates=forMonth('care').map(([k])=>compactDate(k)+timeLabel(k));return dates.length?dates.join('\n'):'なし';};
+const message=()=>`👸 お姫さま ${year}年${month+1}月の予定\n\n🚗 お迎え（${forMonth('pickup').length}日）\n${pickupMessage()}\n\n🏠 1日預かり（${forMonth('care').length}日）\n${careMessage()}\n\nよろしくお願いします😄`;
 function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(events));localStorage.setItem(TIMES_KEY,JSON.stringify(careTimes));$('toast').textContent='保存しました ✅';}catch(e){$('toast').textContent='⚠️ このブラウザでは保存できません。共有・コピーで控えてね。';}}
 function render(){
  $('savedDefault').textContent=defaultCareTime.start||defaultCareTime.end?`次回の預かり時間：${defaultCareTime.start||'未設定'}〜${defaultCareTime.end||'未設定'}（変更可能）`:'預かり時間は初回登録後に記憶するで';
